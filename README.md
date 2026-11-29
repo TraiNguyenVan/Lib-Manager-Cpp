@@ -55,7 +55,11 @@ and their output.
 
 ## Publishing a release
 
-From an up-to-date checkout of `main`, create and push a new version tag.
+In GitHub, open **Actions → Binary release → Run workflow**, select `main`,
+and enter a new version tag. The workflow creates the tag after the package
+passes its tests.
+
+You can also create and push a tag from an up-to-date checkout of `main`.
 
 ```sh
 git switch main

@@ -15,6 +15,12 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version tag, e.g. v0.1.0 or v0.1.0-alpha.1'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -28,6 +34,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Validate the manual release request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Select the main branch for a manual release.' >&2
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[[:alnum:]-]+(\.[[:alnum:]-]+)*)?$ ]]; then
+            echo 'Use a version tag such as v0.1.0 or v0.1.0-alpha.1.' >&2
+            exit 1
+          fi
+
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,8 +88,10 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
     needs: package
+    concurrency:
+      group: binary-release-${{ inputs.version || github.ref_name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -84,9 +106,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.version || github.ref_name }}
         run: |
           sha256sum --check "$PACKAGE.tar.gz.sha256"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            ref="refs/tags/$TAG"
+            tag_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" \
+              --jq ".[] | select(.ref == \"$ref\") | .object.sha")
+            if [[ -z "$tag_sha" ]]; then
+              gh api --method POST "repos/$GH_REPO/git/refs" -f ref="$ref" -f sha="$GITHUB_SHA" > /dev/null
+            elif [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+              echo "Tag $TAG already points to a different object." >&2
+              exit 1
+            fi
+          fi
           flags=(--verify-tag --generate-notes)
           if [[ "$TAG" == *-* ]]; then
             flags+=(--prerelease)
