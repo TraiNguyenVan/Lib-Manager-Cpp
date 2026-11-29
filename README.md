@@ -3,9 +3,10 @@
 2. [Features](#features)
 3. [How to use](#how-to-use)
 4. [Continuous integration (CI)](#continuous-integration-ci)
-5. [Project structure](#project-structure)
-6. [Code formatter](#code-formatter)
-7. [Development Guideline](#development-guideline-can-be-found-in-the-corespond-project-here-though-it-is-not-well-organized-please-create-issues-to-help-us-know-how-to-improve)
+5. [Publishing a release](#publishing-a-release)
+6. [Project structure](#project-structure)
+7. [Code formatter](#code-formatter)
+8. [Development Guideline](#development-guideline-can-be-found-in-the-corespond-project-here-though-it-is-not-well-organized-please-create-issues-to-help-us-know-how-to-improve)
 
 
 ## Quick notes
@@ -18,11 +19,22 @@
 ## Features
 (not yet, the project currently under highly development)
 ## How to use
-**Pre-built binary:**
+**Pre-built binary**
+
+Download `lib-manager-linux-x86_64.tar.gz` and its matching `.sha256` file
+from [GitHub Releases](https://github.com/TraiNguyenVan/Lib-Manager-Cpp/releases).
+The binary is built for Ubuntu 24.04 on x86-64. On Windows, you can use an
+Ubuntu 24.04 x86-64 WSL distribution.
+
 ```sh
-./lib-manager
+sha256sum --check lib-manager-linux-x86_64.tar.gz.sha256
+tar -xzf lib-manager-linux-x86_64.tar.gz
+cd lib-manager-linux-x86_64
+./lib_manager
 ```
-You can get the binary from [Release page]()(comming soon!)
+
+Run the executable from the extracted directory so it can find the included
+`data/` directory. The current program runs date and student-data demos.
 
 **Build from source:**
 make sure you have cmake, gcc with c++ 17 supported installed, recommend to run this on wsl, linux or mac, i havent tried Windows yet so if anyone can guarantee this works fine on windows and depends on some specific dependencies then please update this readme.
@@ -40,6 +52,28 @@ GitHub Actions runs `make test` on pull requests targeting `main` and on
 pushes to `main`. This builds the C++ app and runs the same regression tests
 you can run locally. On a pull request, open **Checks** to see test failures
 and their output.
+
+## Publishing a release
+
+In GitHub, open **Actions → Binary release → Run workflow**, select `main`,
+and enter a new version tag. The workflow creates the tag after the package
+passes its tests.
+
+You can also create and push a tag from an up-to-date checkout of `main`.
+
+```sh
+git switch main
+git pull --ff-only
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+Use a fresh tag each time. A tag such as `v0.1.0-alpha.1` publishes a prerelease.
+The **Binary release** workflow builds and runs CTest in Release mode, tests
+the extracted archive, and publishes the archive and SHA-256 checksum to
+GitHub Releases. Pull requests that change the workflow or build inputs run
+the packaging checks and make the test archive available under **Artifacts**
+on the workflow run.
 
 ## Project structure 
 ```
