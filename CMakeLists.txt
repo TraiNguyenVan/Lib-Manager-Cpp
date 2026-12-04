@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
+option(CMAKE_EXPORT_COMPILE_COMMANDS "Generate the compilation database for clangd" ON)
 project(lib_manager CXX)
 
 set(CMAKE_CXX_STANDARD 17)
